@@ -30,6 +30,8 @@ $contentType = $result->contentType;
 
 Bundled templates are stored in `templates/` and include generic error, 404, and 500 pages.
 
+Selection uses the first matching exception class, the explicit status mapping, an engine-resolved status template, then the default template. Status templates also work with `Engine::fromTheme()`.
+
 ## Boundary
 
 This package only provides a renderer. It does not provide the application template helper from `componenta/templater-app` and does not handle response emission.
