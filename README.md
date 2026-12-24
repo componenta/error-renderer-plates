@@ -36,6 +36,6 @@ Selection uses the first matching exception class, the explicit status mapping, 
 
 This package only provides a renderer. It does not provide the application template helper from `componenta/templater-app` and does not handle response emission.
 
-`render()` returns the core `RenderedError` value, with `content`, `contentType`, and explicit string conversion. Requires Error Handler 2.
+`render()` returns the core `RenderedError` value, with `content`, `contentType`, and explicit string conversion. The adapter uses `RenderBuffer` from `componenta/error-handler ^2.1` to isolate output during rendering.
 
 Templates receive the original `ErrorOccurrence` as `$error`; use `$error->id` for correlation. Bundled templates omit exception messages in non-debug mode and do not claim reporting succeeded. Custom templates are trusted PHP and still receive the original exception and context; the debug flag is not a sandbox.

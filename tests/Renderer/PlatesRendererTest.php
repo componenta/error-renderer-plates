@@ -78,6 +78,34 @@ final class PlatesRendererTest extends TestCase
         }
     }
 
+    public function testTemplateFlushingBeforeFailureDoesNotWriteToCaller(): void
+    {
+        $dir = $this->createTemplateDirectory([
+            'error.php' => 'partial page<?php ob_flush(); throw new RuntimeException("Template failed");',
+        ]);
+        $level = ob_get_level();
+        ob_start();
+        try {
+            echo 'caller';
+            try {
+                (new PlatesRenderer(new Engine($dir)))->render(
+                    new ErrorOccurrence(new RuntimeException(), 'ERR-flush'),
+                    CliContext::fromArgv(),
+                );
+                self::fail('The template failure must propagate.');
+            } catch (RuntimeException $failure) {
+                self::assertSame('Template failed', $failure->getMessage());
+            }
+            self::assertSame($level + 1, ob_get_level());
+            self::assertSame('caller', ob_get_contents());
+        } finally {
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+            $this->removeTemplateDirectory($dir);
+        }
+    }
+
     public function testUnfinishedTemplateSectionPreservesCallerBuffer(): void
     {
         $dir = $this->createTemplateDirectory([

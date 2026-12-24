@@ -12,7 +12,6 @@ use Componenta\Error\Http\HttpStatusResolver;
 use InvalidArgumentException;
 use League\Plates\Engine;
 use League\Plates\Template\ResolveTemplatePath\NameAndFolderResolveTemplatePath;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -59,29 +58,12 @@ readonly class PlatesRenderer implements ErrorRendererInterface
     {
         $exception = $error->exception;
         $status = $this->statusCode($exception, $context);
-        $bufferLevel = ob_get_level();
-        try {
-            $content = $this->engine->render(
+        $content = RenderBuffer::capture(function () use ($exception, $status, $error, $context): string {
+            return $this->engine->render(
                 $this->resolveTemplate($exception, $status),
                 $this->buildPayload($error, $context, $status),
             );
-            if (ob_get_level() !== $bufferLevel) {
-                throw new RuntimeException('Unexpected Plates output buffer state.');
-            }
-        } catch (Throwable $failure) {
-            while (ob_get_level() > $bufferLevel) {
-                $currentLevel = ob_get_level();
-                try {
-                    @ob_end_clean();
-                } catch (Throwable) { // @phpstan-ignore catch.neverThrown (PHP invokes the user output handler here.)
-                    // Preserve the template failure if an output handler also fails.
-                }
-                if (ob_get_level() >= $currentLevel) {
-                    break;
-                }
-            }
-            throw $failure;
-        }
+        }, 'Plates');
 
         return new RenderedError($content, 'text/html; charset=utf-8');
     }
